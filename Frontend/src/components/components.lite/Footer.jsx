@@ -1,175 +1,141 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { Facebook, Twitter, Instagram, Linkedin } from "lucide-react";
+import { Briefcase, Github, Linkedin, Twitter, Globe } from "lucide-react";
 
 const Footer = () => {
   return (
-    <footer className="bg-gray-900 text-white py-12">
-      <div className="max-w-7xl mx-auto px-6">
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
-          {/* Branding Section */}
-          <div className="col-span-1 md:col-span-1">
-            <Link to="/" className="text-2xl font-bold tracking-tight">
-              Hire<span className="text-[#00A264]">NEST</span>
+    <footer className="bg-slate-950 text-slate-300 border-t border-slate-800/80">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-12">
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-8">
+          {/* Branding */}
+          <div>
+            <Link
+              to="/"
+              className="inline-flex items-center gap-2 text-xl font-extrabold tracking-tight text-white"
+            >
+              <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#00A264] text-white">
+                <Briefcase className="h-4 w-4" />
+              </span>
+              <span>
+                Hire<span className="text-[#00A264]">Nest</span>
+              </span>
             </Link>
-            <p className="mt-4 text-gray-400 text-sm">
-              Connecting talent with opportunities. Find your dream job or
-              discover the perfect candidate.
+            <p className="mt-4 text-slate-400 text-sm leading-relaxed">
+              Connecting ambitious talent with forward-thinking companies. Find
+              your next role or build your dream team.
             </p>
           </div>
 
-          {/* Quick Links */}
+          {/* Explore */}
           <div>
-            <h3 className="text-lg font-semibold mb-4">Quick Links</h3>
-            <ul className="space-y-2">
+            <h3 className="text-sm font-semibold uppercase tracking-wider text-white mb-4">
+              Explore
+            </h3>
+            <ul className="space-y-2.5 text-sm">
               <li>
-                <Link
-                  to="/"
-                  className="text-gray-400 hover:text-[#00A264] transition"
-                >
+                <Link to="/" className="text-slate-400 hover:text-[#00A264] transition-colors">
                   Home
                 </Link>
               </li>
               <li>
-                <Link
-                  to="/browse"
-                  className="text-gray-400 hover:text-[#00A264] transition"
-                >
-                  Browse Jobs
+                <Link to="/jobs" className="text-slate-400 hover:text-[#00A264] transition-colors">
+                  All Jobs
                 </Link>
               </li>
               <li>
-                <Link
-                  to="/jobs"
-                  className="text-gray-400 hover:text-[#00A264] transition"
-                >
-                  Jobs
+                <Link to="/browse" className="text-slate-400 hover:text-[#00A264] transition-colors">
+                  Browse Roles
                 </Link>
               </li>
               <li>
-                <Link
-                  to="/"
-                  className="text-gray-400 hover:text-[#00A264] transition"
-                >
-                  Companies
-                </Link>
-              </li>
-              <li>
-                <Link
-                  to="/"
-                  className="text-gray-400 hover:text-[#00A264] transition"
-                >
-                  Community
+                <Link to="/profile" className="text-slate-400 hover:text-[#00A264] transition-colors">
+                  Candidate Profile
                 </Link>
               </li>
             </ul>
           </div>
 
-          {/* Support */}
+          {/* Legal & Support */}
           <div>
-            <h3 className="text-lg font-semibold mb-4">Support</h3>
-            <ul className="space-y-2">
+            <h3 className="text-sm font-semibold uppercase tracking-wider text-white mb-4">
+              Resources
+            </h3>
+            <ul className="space-y-2.5 text-sm">
               <li>
                 <Link
-                  to="/"
-                  className="text-gray-400 hover:text-[#00A264] transition"
-                >
-                  Help Center
-                </Link>
-              </li>
-              <li>
-                <Link
-                  to="/"
-                  className="text-gray-400 hover:text-[#00A264] transition"
-                >
-                  Contact Us
-                </Link>
-              </li>
-              <li>
-                <Link
-                  to={"/PrivacyPolicy"}
-                  className="text-gray-400 hover:text-[#00A264] transition"
+                  to="/privacypolicy"
+                  className="text-slate-400 hover:text-[#00A264] transition-colors"
                 >
                   Privacy Policy
                 </Link>
               </li>
               <li>
                 <Link
-                  to={"/TermsofServices"}
-                  className="text-gray-400 hover:text-[#00A264] transition"
+                  to="/termsofservices"
+                  className="text-slate-400 hover:text-[#00A264] transition-colors"
                 >
                   Terms of Service
                 </Link>
               </li>
               <li>
                 <Link
-                  to="/"
-                  className="text-gray-400 hover:text-[#00A264] transition"
+                  to="/signup"
+                  className="text-slate-400 hover:text-[#00A264] transition-colors"
                 >
-                  FAQ
+                  Create Account
+                </Link>
+              </li>
+              <li>
+                <Link
+                  to="/login"
+                  className="text-slate-400 hover:text-[#00A264] transition-colors"
+                >
+                  Recruiter Login
                 </Link>
               </li>
             </ul>
           </div>
 
-          {/* Social Media & Newsletter */}
+          {/* Connect */}
           <div>
-            <h3 className="text-lg font-semibold mb-4">Connect With Us</h3>
-            <div className="flex space-x-4 mb-4">
-              <a
-                href="#"
-                className="text-gray-400 hover:text-[#00A264] transition"
-              >
-                <Facebook size={20} />
-              </a>
-              <a
-                href="#"
-                className="text-gray-400 hover:text-[#00A264] transition"
-              >
-                <Twitter size={20} />
-              </a>
-              <a
-                href="#"
-                className="text-gray-400 hover:text-[#00A264] transition"
-              >
-                <Instagram size={20} />
-              </a>
-              <a
-                href="#"
-                className="text-gray-400 hover:text-[#00A264] transition"
-              >
-                <Linkedin size={20} />
-              </a>
+            <h3 className="text-sm font-semibold uppercase tracking-wider text-white mb-4">
+              Connect
+            </h3>
+            <div className="flex items-center gap-3 mb-4">
+              {[
+                { icon: Globe, label: "Website" },
+                { icon: Twitter, label: "Twitter" },
+                { icon: Linkedin, label: "LinkedIn" },
+                { icon: Github, label: "GitHub" },
+              ].map(({ icon: Icon, label }) => (
+                <a
+                  key={label}
+                  href="#top"
+                  aria-label={label}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    window.scrollTo({ top: 0, behavior: "smooth" });
+                  }}
+                  className="h-9 w-9 rounded-lg bg-slate-900 border border-slate-800 flex items-center justify-center text-slate-400 hover:text-white hover:border-[#00A264] hover:bg-[#00A264]/15 transition-all"
+                >
+                  <Icon className="h-4 w-4" />
+                </a>
+              ))}
             </div>
-            <p className="text-gray-400 text-sm">
-              Stay updated with the latest job opportunities and career tips.
+            <p className="text-slate-400 text-sm leading-relaxed">
+              Curated roles across engineering, design, product, and data.
             </p>
           </div>
         </div>
 
-        {/* Bottom Section */}
-        <div className="border-t border-gray-700 mt-8 pt-8 flex flex-col md:flex-row justify-between items-center">
-          <p className="text-gray-400 text-sm">
-            © 2024 HireNEST. All rights reserved.
-          </p>
-          <div className="flex space-x-6 mt-4 md:mt-0">
-            <Link
-              to="/"
-              className="text-gray-400 hover:text-[#00A264] text-sm transition"
-            >
+        <div className="border-t border-slate-800/80 mt-10 pt-6 flex flex-col sm:flex-row justify-between items-center gap-4 text-xs text-slate-500">
+          <p>© {new Date().getFullYear()} HireNest. All rights reserved.</p>
+          <div className="flex items-center gap-6">
+            <Link to="/privacypolicy" className="hover:text-slate-300 transition-colors">
               Privacy
             </Link>
-            <Link
-              to="/"
-              className="text-gray-400 hover:text-[#00A264] text-sm transition"
-            >
+            <Link to="/termsofservices" className="hover:text-slate-300 transition-colors">
               Terms
-            </Link>
-            <Link
-              to="/"
-              className="text-gray-400 hover:text-[#00A264] text-sm transition"
-            >
-              Cookies
             </Link>
           </div>
         </div>

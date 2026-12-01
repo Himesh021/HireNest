@@ -11,10 +11,7 @@ import { useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
 
 const Home = () => {
-  const { loading, error } = useGetAlljobs(); // Trigger data fetch
-  const jobs = useSelector((state) => state.jobs.allJobs); // Access Redux state
-
-  console.log("Jobs in Component:", { loading, error, jobs }); // Log to check state
+  const { loading } = useGetAlljobs();
   const { user } = useSelector((store) => store.auth);
   const navigate = useNavigate();
 
@@ -22,18 +19,16 @@ const Home = () => {
     if (user?.role === "Recruiter") {
       navigate("/admin/companies");
     }
-  }, []);
+  }, [user, navigate]);
 
   return (
-    <div>
+    <div className="bg-slate-50">
       <Header />
       <Categories />
+      <LatestJobs loading={loading} />
       <PopularJobs />
       <RecentJobs />
       <RecommendedJobs />
-      {loading && <p>Loading jobs...</p>}
-      {error && <p>Error: {error}</p>} */
-      {!loading && !error && <LatestJobs jobs={jobs} />}
       <Footer />
     </div>
   );

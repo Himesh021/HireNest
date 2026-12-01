@@ -24,9 +24,8 @@ const useGetAllAdminJobs = () => {
           withCredentials: true,
         });
         console.log("API Response:", res.data);
-        if (res.data.status) {
-          // Updated success check
-          dispatch(setAllAdminJobs(res.data.jobs));
+        if (res.data.success || res.data.status) {
+          dispatch(setAllAdminJobs(res.data.jobs || []));
         } else {
           setError("Failed to fetch jobs.");
         }

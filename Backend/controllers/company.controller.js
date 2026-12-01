@@ -1,87 +1,141 @@
-import Company from '../models/company.model.js';
-import getDataUri from "../utils/datauri.js";
-import cloudinary from '../utils/cloud.js'; 
-//register company
-export const  registerCompany = async (req, res) => {
+import mongoose from "mongoose";
+import Company from "../models/company.model.js";
+import { uploadFile } from "../utils/uploadFile.js";
+
+export const registerCompany = async (req, res) => {
   try {
-   const { name: companyName } = req.body;
-   if (!req.id) req.id = "507f1f77bcf86cd799439011"; // temporary for testing
+    const { name: companyName } = req.body || {};
+    const trimmedName = companyName?.trim();
 
-
-    if(!companyName){
+    if (!trimmedName) {
       return res.status(400).json({
-         message: "Company name is required"});
-      }
-  // Check if company already exists
-let company = await Company.findOne({ name: companyName });//point for learning--->
-    if (company) {
-      return res.status(400).json({message: "Company name already exists" });
+        message: "Company name is required",
+        success: false,
+      });
     }
 
-    company = await Company.create({ name: companyName,userId:req.id });
+    const existing = await Company.findOne({ name: trimmedName });
+    if (existing) {
+      return res.status(409).json({
+        message: "Company name already exists",
+        success: false,
+      });
+    }
 
-    return res.status(201).json({ message: `Company ${companyName} registered successfully`, company ,success:true });
+    const company = await Company.create({
+      name: trimmedName,
+      userId: req.id,
+    });
+
+    return res.status(201).json({
+      message: `Company ${trimmedName} registered successfully`,
+      company,
+      success: true,
+    });
   } catch (error) {
     console.error("Error during company registration:", error);
-    res.status(500).json({
+    return res.status(500).json({
       message: "Internal server error",
       success: false,
     });
   }
 };
-//get all companies
+
 export const getCompanies = async (req, res) => {
   try {
-    const userId = req.id;//logein user id
-    const companies = await Company.find({ userId });
+    const companies = await Company.find({ userId: req.id }).sort({
+      createdAt: -1,
+    });
     return res.status(200).json({ companies, success: true });
-
   } catch (error) {
     console.error("Error fetching companies:", error);
-    res.status(500).json({ message: "Internal server error",success:false });
+    return res.status(500).json({
+      message: "Internal server error",
+      success: false,
+    });
   }
 };
 
-//get company by id– Get single company
 export const getCompanyById = async (req, res) => {
   try {
     const companyId = req.params.id;
-    const userId = req.id;
-const company = await Company.findOne({
-  _id: companyId,
-  userId
-});
-
-    if(!company){
-      return res.status(404).json({message: "Company not found",success:false});
+    if (!mongoose.Types.ObjectId.isValid(companyId)) {
+      return res.status(400).json({
+        message: "Invalid company ID",
+        success: false,
+      });
     }
-    return res.status(200).json({company,success:true});
+
+    const company = await Company.findOne({
+      _id: companyId,
+      userId: req.id,
+    });
+
+    if (!company) {
+      return res.status(404).json({
+        message: "Company not found",
+        success: false,
+      });
+    }
+
+    return res.status(200).json({ company, success: true });
   } catch (error) {
     console.error("Error fetching company by ID:", error);
-    res.status(500).json({ message: "Internal server error",success:false });
+    return res.status(500).json({
+      message: "Internal server error",
+      success: false,
+    });
   }
 };
 
-//udate company details
 export const updateCompany = async (req, res) => {
   try {
-    const { name, description, location,website} = req.body;
-    const updateData = {name, description, location,website};
-
-const userId = req.id;
-const company = await Company.findOneAndUpdate(
-  { _id: req.params.id, userId },
-  updateData,
-  { new: true }
-);
-
-
-    if(!company){
-      return res.status(404).json({message: "Company not found",success:false});
+    const companyId = req.params.id;
+    if (!mongoose.Types.ObjectId.isValid(companyId)) {
+      return res.status(400).json({
+        message: "Invalid company ID",
+        success: false,
+      });
     }
-    return res.status(200).json({message: "Company updated successfully",company,success:true});
+
+    const { name, description, location, website } = req.body || {};
+    const updateData = {};
+
+    if (name !== undefined && name.trim()) updateData.name = name.trim();
+    if (description !== undefined) updateData.description = description;
+    if (location !== undefined) updateData.location = location;
+    if (website !== undefined) updateData.website = website;
+
+    if (req.file) {
+      const logoUrl = await uploadFile(req.file);
+      if (logoUrl) {
+        updateData.logo = logoUrl;
+      }
+    }
+
+    const company = await Company.findOneAndUpdate(
+      { _id: companyId, userId: req.id },
+      updateData,
+      { new: true }
+    );
+
+    if (!company) {
+      return res.status(404).json({
+        message: "Company not found",
+        success: false,
+      });
+    }
+
+    return res.status(200).json({
+      message: "Company updated successfully",
+      company,
+      success: true,
+    });
   } catch (error) {
     console.error("Error updating company:", error);
-    res.status(500).json({ message: "Internal server error",success:false });
+    return res.status(500).json({
+      message: "Internal server error",
+      success: false,
+    });
   }
 };

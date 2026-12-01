@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   Dialog,
   DialogContent,
@@ -8,26 +8,41 @@ import {
   DialogFooter,
 } from "../ui/dialog";
 import { Label } from "../ui/label";
-import { useSelector } from "react-redux";
+import { Input } from "../ui/input";
+import { Button } from "../ui/button";
+import { useSelector, useDispatch } from "react-redux";
 import { USER_API_ENDPOINT } from "@/utils/data";
 import { toast } from "sonner";
 import axios from "axios";
-import { useDispatch } from "react-redux";
 import { setUser } from "@/redux/authSlice";
+import { Loader2 } from "lucide-react";
 
 const EditProfiileModal = ({ open, setOpen }) => {
   const [loading, setLoading] = useState(false);
-  const { user, token } = useSelector((store) => store.auth);
+  const { user } = useSelector((store) => store.auth);
   const dispatch = useDispatch();
 
   const [input, setInput] = useState({
     name: user?.fullname || "",
     email: user?.email || "",
     phone: user?.phoneNumber || "",
-    bio: user?.bio || "",
+    bio: user?.profile?.bio || "",
     skills: user?.profile?.skills?.join(", ") || "",
     file: null,
   });
+
+  useEffect(() => {
+    if (open && user) {
+      setInput({
+        name: user?.fullname || "",
+        email: user?.email || "",
+        phone: user?.phoneNumber || "",
+        bio: user?.profile?.bio || "",
+        skills: user?.profile?.skills?.join(", ") || "",
+        file: null,
+      });
+    }
+  }, [open, user]);
 
   const changeEventHandler = (e) => {
     setInput({
@@ -36,9 +51,17 @@ const EditProfiileModal = ({ open, setOpen }) => {
     });
   };
 
+  const FileChangehandler = (e) => {
+    const file = e.target.files?.[0];
+    setInput({
+      ...input,
+      file,
+    });
+  };
+
   const submitHandler = async (e) => {
     e.preventDefault();
-    setLoading(true); // ✅ ADD THIS
+    setLoading(true);
 
     try {
       const formData = new FormData();
@@ -55,148 +78,154 @@ const EditProfiileModal = ({ open, setOpen }) => {
       const res = await axios.post(
         `${USER_API_ENDPOINT}/profile/update`,
         formData,
-        {
-          withCredentials: true,
-        },
+        { withCredentials: true }
       );
 
       if (res.data.success) {
         dispatch(setUser(res.data.user));
         toast.success(res.data.message);
-        setOpen(false); // optional but good UX
+        setOpen(false);
       }
     } catch (error) {
       toast.error(error?.response?.data?.message || "Something went wrong");
     } finally {
-      setLoading(false); // ✅ ADD THIS
+      setLoading(false);
     }
   };
 
-  const FileChangehandler = (e) => {
-    const file = e.target.files?.[0];
-    setInput({
-      ...input,
-      file,
-    });
-  };
-
   return (
-    <div>
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent
-          className="sm:max-w-[500px]"
-          onInteractOutside={() => setOpen(false)}
-        >
-          <DialogHeader>
-            <DialogTitle>Edit Profile</DialogTitle>
-            <DialogDescription>
-              Update your personal information below.
-            </DialogDescription>
-          </DialogHeader>
-          {/* Form of editting profile */}
-          <form onSubmit={submitHandler}>
-            <div className="grid gap-4 py-4">
-              <div className="grid grid-cols-4 items-center gap-4">
-                <Label htmlFor="name" className="text-right">
-                  Name
-                </Label>
-                <input
-                  type="text"
-                  id="name"
-                  value={input.name}
-                  name="name"
-                  onChange={changeEventHandler}
-                  className="col-span-3 bg-white text-black border border-gray-300 rounded-md p-2 focus:outline-none focus:ring-2 focus:ring-green-500"
-                />
-              </div>
-              <div className="grid grid-cols-4 items-center gap-4">
-                <Label htmlFor="name" className="text-right">
-                  Email
-                </Label>
-                <input
-                  type="email"
-                  id="email"
-                  value={input.email}
-                  name="email"
-                  onChange={changeEventHandler}
-                  className="col-span-3 bg-white text-black border border-gray-300 rounded-md p-2 focus:outline-none focus:ring-2 focus:ring-green-500"
-                />
-              </div>
-              <div className="grid grid-cols-4 items-center gap-4">
-                <Label htmlFor="name" className="text-right">
-                  Phone
-                </Label>
-                <input
-                  type="tel"
-                  id="phone"
-                  value={input.phone}
-                  name="phone"
-                  onChange={changeEventHandler}
-                  className="col-span-3 bg-white text-black border border-gray-300 rounded-md p-2 focus:outline-none focus:ring-2 focus:ring-green-500"
-                />
-              </div>
-              <div className="grid grid-cols-4 items-center gap-4">
-                <Label htmlFor="name" className="text-right">
-                  Bio
-                </Label>
-                <input
-                  type="text"
-                  id="bio"
-                  value={input.bio}
-                  name="bio"
-                  onChange={changeEventHandler}
-                  className="col-span-3 bg-white text-black border border-gray-300 rounded-md p-2 focus:outline-none focus:ring-2 focus:ring-green-500"
-                />
-              </div>
-              <div className="grid grid-cols-4 items-center gap-4">
-                <Label htmlFor="skills" className="text-right">
-                  Skills
-                </Label>
-                <input
-                  type="text"
-                  id="skills"
-                  value={input.skills}
-                  name="skills"
-                  onChange={changeEventHandler}
-                  className="col-span-3 bg-white text-black border border-gray-300 rounded-md p-2 focus:outline-none focus:ring-2 focus:ring-green-500"
-                />
-              </div>
-              <div className="grid grid-cols-4 items-center gap-4">
-                <Label htmlFor="file" className="text-right">
-                  Resume
-                </Label>
-                <input
-                  type="file"
-                  id="file"
-                  name="file"
-                  accept="application/pdf"
-                  onChange={FileChangehandler}
-                  className="col-span-3 bg-white text-black border border-gray-300 rounded-md p-2 focus:outline-none focus:ring-2 focus:ring-green-500"
-                />
-              </div>
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogContent
+        className="sm:max-w-[520px] rounded-2xl border border-slate-200"
+        onInteractOutside={() => setOpen(false)}
+      >
+        <DialogHeader>
+          <DialogTitle className="text-xl font-bold text-slate-900">
+            Edit Profile
+          </DialogTitle>
+          <DialogDescription className="text-slate-500">
+            Update your contact details, bio, skills, and resume.
+          </DialogDescription>
+        </DialogHeader>
+
+        <form onSubmit={submitHandler} className="space-y-4 pt-2">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <Label htmlFor="edit-name" className="text-slate-700 font-semibold">
+                Full Name
+              </Label>
+              <Input
+                id="edit-name"
+                type="text"
+                name="name"
+                value={input.name}
+                onChange={changeEventHandler}
+                className="mt-1.5 rounded-xl bg-slate-50/70 border-slate-200"
+              />
             </div>
-            <DialogFooter>
+
+            <div>
+              <Label htmlFor="edit-email" className="text-slate-700 font-semibold">
+                Email
+              </Label>
+              <Input
+                id="edit-email"
+                type="email"
+                name="email"
+                value={input.email}
+                onChange={changeEventHandler}
+                className="mt-1.5 rounded-xl bg-slate-50/70 border-slate-200"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <Label htmlFor="edit-phone" className="text-slate-700 font-semibold">
+                Phone
+              </Label>
+              <Input
+                id="edit-phone"
+                type="tel"
+                name="phone"
+                value={input.phone}
+                onChange={changeEventHandler}
+                className="mt-1.5 rounded-xl bg-slate-50/70 border-slate-200"
+              />
+            </div>
+
+            <div>
+              <Label htmlFor="edit-skills" className="text-slate-700 font-semibold">
+                Skills (comma-separated)
+              </Label>
+              <Input
+                id="edit-skills"
+                type="text"
+                name="skills"
+                value={input.skills}
+                onChange={changeEventHandler}
+                placeholder="React, Node.js, TypeScript"
+                className="mt-1.5 rounded-xl bg-slate-50/70 border-slate-200"
+              />
+            </div>
+          </div>
+
+          <div>
+            <Label htmlFor="edit-bio" className="text-slate-700 font-semibold">
+              Bio
+            </Label>
+            <Input
+              id="edit-bio"
+              type="text"
+              name="bio"
+              value={input.bio}
+              onChange={changeEventHandler}
+              placeholder="Frontend engineer passionate about clean UI"
+              className="mt-1.5 rounded-xl bg-slate-50/70 border-slate-200"
+            />
+          </div>
+
+          <div>
+            <Label htmlFor="edit-file" className="text-slate-700 font-semibold">
+              Resume (PDF)
+            </Label>
+            <Input
+              id="edit-file"
+              type="file"
+              name="file"
+              accept="application/pdf"
+              onChange={FileChangehandler}
+              className="mt-1.5 rounded-xl bg-slate-50/70 border-slate-200 file:mr-3 file:text-[#00A264] file:font-semibold"
+            />
+          </div>
+
+          <DialogFooter className="pt-2">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setOpen(false)}
+              className="rounded-xl"
+            >
+              Cancel
+            </Button>
+            <Button
+              type="submit"
+              disabled={loading}
+              className="rounded-xl bg-[#00A264] hover:bg-[#008b55] text-white font-semibold cursor-pointer"
+            >
               {loading ? (
-                <div className="flex items-center justify-center my-6">
-                  <div className="h-5 w-5 animate-spin rounded-full border-2 border-white border-t-transparent" />
-                  <span className="ml-2 text-sm text-gray-300">Saving...</span>
-                </div>
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                  Saving...
+                </>
               ) : (
-                <button
-                  type="submit"
-                  className="block w-full max-w-md mx-auto my-4 py-3 rounded-md 
-               bg-black text-white font-medium 
-               hover:bg-gray-900 transition 
-               flex items-center justify-center"
-                >
-                  Save
-                </button>
+                "Save Changes"
               )}
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
-    </div>
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
   );
 };
 

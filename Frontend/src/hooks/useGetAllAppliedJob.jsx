@@ -14,7 +14,7 @@ const useGetAppliedJobs = () => {
         });
         console.log("API Response:", res.data);
         if (res.data.success) {
-          dispatch(setAllAppliedJobs(res.data.application));
+          dispatch(setAllAppliedJobs(res.data.applications ?? res.data.application ?? []));
         }
       } catch (error) {
         console.error(error);

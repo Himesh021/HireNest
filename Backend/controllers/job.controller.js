@@ -1,151 +1,194 @@
-import { populate } from "dotenv";
+import mongoose from "mongoose";
 import Job from "../models/job.model.js";
+import Company from "../models/company.model.js";
 
-//1.post a job
 export const postJob = async (req, res) => {
   try {
-    // 1. Extract job details from request body
     const {
-  title,
-  description,
-  requirements,
-  salary,
-  location,
-  jobType,
-  experience,
-  position,
-  companyId
-} = req.body;
+      title,
+      description,
+      requirements,
+      salary,
+      location,
+      jobType,
+      experience,
+      position,
+      companyId,
+    } = req.body || {};
     const userId = req.id;
 
-     if (!userId) {
+    if (!userId) {
       return res.status(401).json({
         message: "Unauthorized",
-        success: false
+        success: false,
       });
     }
 
-    if (!title || !description || !requirements || !companyId || !location || !salary || !jobType || !position || !experience) {
+    if (
+      !title ||
+      !description ||
+      !requirements ||
+      !companyId ||
+      !location ||
+      salary === undefined ||
+      salary === "" ||
+      !jobType ||
+      position === undefined ||
+      position === "" ||
+      experience === undefined ||
+      experience === ""
+    ) {
       return res.status(400).json({
         message: "All fields are required",
         success: false,
       });
     }
-    //Create job in MongoDB
+
+    if (!mongoose.Types.ObjectId.isValid(companyId)) {
+      return res.status(400).json({
+        message: "Invalid company ID",
+        success: false,
+      });
+    }
+
+    const company = await Company.findOne({ _id: companyId, userId });
+    if (!company) {
+      return res.status(404).json({
+        message: "Company not found for this recruiter",
+        success: false,
+      });
+    }
+
+    const numericSalary = Number(salary);
+    if (Number.isNaN(numericSalary) || numericSalary < 0) {
+      return res.status(400).json({
+        message: "Salary must be a valid non-negative number",
+        success: false,
+      });
+    }
+
+    const requirementsList = Array.isArray(requirements)
+      ? requirements.map((r) => String(r).trim()).filter(Boolean)
+      : String(requirements)
+          .split(",")
+          .map((r) => r.trim())
+          .filter(Boolean);
+
     const job = await Job.create({
-      title,
-      description,
-      requirements: requirements.split(","),
-      salary: Number(salary),
-      location,
-      jobType,
-      experience,
-      position,
+      title: String(title).trim(),
+      description: String(description).trim(),
+      requirements: requirementsList,
+      salary: numericSalary,
+      location: String(location).trim(),
+      jobType: String(jobType).trim(),
+      experience: String(experience).trim(),
+      position: String(position).trim(),
       company: companyId,
       created_by: userId,
     });
 
-    
     return res.status(201).json({
       message: "Job posted successfully",
       job,
-      success: true
+      success: true,
     });
   } catch (error) {
     console.error("Error posting job:", error);
-    res.status(500).json({
+    return res.status(500).json({
       message: "Internal server error",
       success: false,
     });
   }
 };
 
-//2.get all jobs
 export const getAllJobs = async (req, res) => {
   try {
-    const keyword = req.query.keyword || "";
-    const query= {
-      $or: [
-        { title: { $regex: keyword, $options: "i" } },
-        { description: { $regex: keyword, $options: "i" } },
-        { location: { $regex: keyword, $options: "i" } },
-        { jobType: { $regex: keyword, $options: "i" } },
-        { requirements: { $regex: keyword, $options: "i" } },
-        { position: { $regex: keyword, $options: "i" } },
-      ]
-    };
-    //fetch jobs from DB
-    const jobs= await Job.find(query);
-    if (jobs.length === 0) {
-      return res.status(404).json({
-        message: "No jobs found",
-        success: false,
-      });
-    } 
+    const keyword = (req.query.keyword || "").trim();
+    const query = keyword
+      ? {
+          $or: [
+            { title: { $regex: keyword, $options: "i" } },
+            { description: { $regex: keyword, $options: "i" } },
+            { location: { $regex: keyword, $options: "i" } },
+            { jobType: { $regex: keyword, $options: "i" } },
+            { requirements: { $regex: keyword, $options: "i" } },
+            { position: { $regex: keyword, $options: "i" } },
+          ],
+        }
+      : {};
+
+    const jobs = await Job.find(query)
+      .populate({ path: "company" })
+      .sort({ createdAt: -1 });
+
     return res.status(200).json({
       jobs,
       success: true,
     });
   } catch (error) {
     console.error("Error fetching jobs:", error);
-    res.status(500).json({
+    return res.status(500).json({
       message: "Internal server error",
       success: false,
     });
   }
 };
 
-//3.get job by id
 export const getJobsById = async (req, res) => {
-  try { 
+  try {
     const jobId = req.params.id;
-    const job = await Job.findById(jobId).populate({
-      path:"applications",
-       populate: {
-    path: "applicant",
-    select: "_id",
-  },
-    });
+    if (!mongoose.Types.ObjectId.isValid(jobId)) {
+      return res.status(400).json({
+        message: "Invalid job ID",
+        success: false,
+      });
+    }
+
+    const job = await Job.findById(jobId)
+      .populate({ path: "company" })
+      .populate({
+        path: "applications",
+        populate: {
+          path: "applicant",
+          select: "_id",
+        },
+      });
+
     if (!job) {
       return res.status(404).json({
         message: "Job not found",
         success: false,
       });
     }
+
     return res.status(200).json({
       job,
       success: true,
     });
   } catch (error) {
     console.error("Error fetching job by ID:", error);
-    res.status(500).json({
+    return res.status(500).json({
       message: "Internal server error",
       success: false,
     });
   }
 };
 
-//4.Admin job created
 export const getAdminJobs = async (req, res) => {
   try {
-       const adminId=req.id;
-    const jobs = await Job.find({ created_by: adminId }). populate ({
-      path:"company",
-      sort:{ createdAt: -1},
-    });
-    if (jobs.length === 0) {
-      return res.status(404).json({
-        message: "No jobs found for this admin",  
-        success: false,
-      });
-    }
+    const adminId = req.id;
+    const jobs = await Job.find({ created_by: adminId })
+      .populate({ path: "company" })
+      .sort({ createdAt: -1 });
+
     return res.status(200).json({
       jobs,
       success: true,
+      status: true,
     });
   } catch (error) {
     console.error("Error fetching jobs by admin:", error);
-    res.status(500).json({
+    return res.status(500).json({
       message: "Internal server error",
       success: false,
     });

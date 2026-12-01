@@ -1,21 +1,23 @@
-// import { populate } from 'dotenv';
-import Application from '../models/application.model.js';
-import Job from '../models/job.model.js';
+import mongoose from "mongoose";
+import Application from "../models/application.model.js";
+import Job from "../models/job.model.js";
 
-//1.apply to a job
 export const applyToJob = async (req, res) => {
   try {
-    // 1. EXTRACT userId and jobId from request
     const userId = req.id;
     const jobId = req.params.jobId;
-    if (!jobId) {
+
+    if (!jobId || !mongoose.Types.ObjectId.isValid(jobId)) {
       return res.status(400).json({
-        message: "Job ID is required",
+        message: "Valid job ID is required",
         success: false,
       });
     }
-    // 2. Check if the user has already applied to this job
-    const existingApplication = await Application.findOne({ applicant: userId, job: jobId });
+
+    const existingApplication = await Application.findOne({
+      applicant: userId,
+      job: jobId,
+    });
 
     if (existingApplication) {
       return res.status(400).json({
@@ -23,131 +25,145 @@ export const applyToJob = async (req, res) => {
         success: false,
       });
     }
-    // 3. Check if the job exists
-    const job =await Job.findById(jobId);
+
+    const job = await Job.findById(jobId);
     if (!job) {
       return res.status(404).json({
         message: "Job not found",
         success: false,
       });
     }
-    // 4. Create a new application
-    const newApplication = new Application({
+
+    const newApplication = await Application.create({
       applicant: userId,
       job: jobId,
     });
 
-    // SAVE application in DB
-await newApplication.save();
-
-//link application to job
     job.applications.push(newApplication._id);
     await job.save();
 
     return res.status(201).json({
       message: "Application submitted successfully",
+      application: newApplication,
       success: true,
     });
   } catch (error) {
     console.error("Error applying to job:", error);
-    res.status(500).json({
+    return res.status(500).json({
       message: "Internal server error",
       success: false,
     });
   }
 };
 
-//2.get all applied jobs for a user
 export const getAppliedJobs = async (req, res) => {
   try {
-    // Extract userId from request
-    const userId = req.id;  
-    const applications = await Application
-    .find({ applicant: userId })
-    .sort({createdAt: -1})
-    .populate({
-      path: "job",
-      options: { sort: { createdAt: -1 } }
-    });
-    if(!applications || applications.length===0){
-      return res.status(404).json({
-        message: "No applied jobs found", 
-        success: false,
+    const userId = req.id;
+    const applications = await Application.find({ applicant: userId })
+      .sort({ createdAt: -1 })
+      .populate({
+        path: "job",
+        populate: {
+          path: "company",
+        },
       });
-    }
+
     return res.status(200).json({
       applications,
-      success: true
+      success: true,
     });
   } catch (error) {
     console.error("Error fetching applied jobs:", error);
-    res.status(500).json({
+    return res.status(500).json({
       message: "Internal server error",
       success: false,
     });
   }
 };
 
-//3.get all applications for a job
 export const getApplicants = async (req, res) => {
   try {
-     const jobId = req.params.jobId;
-     const job = await Job.findById(jobId).populate({
+    const jobId = req.params.id || req.params.jobId;
+    if (!jobId || !mongoose.Types.ObjectId.isValid(jobId)) {
+      return res.status(400).json({
+        message: "Valid job ID is required",
+        success: false,
+      });
+    }
+
+    const job = await Job.findById(jobId).populate({
       path: "applications",
       options: { sort: { createdAt: -1 } },
-      populate: { path: "applicant", options: { sort: { createdAt: -1 } } } 
+      populate: {
+        path: "applicant",
+        select: "-password",
+      },
     });
+
     if (!job) {
       return res.status(404).json({
         message: "Job not found",
         success: false,
       });
     }
+
     return res.status(200).json({
-       job,
-      success: true
+      job,
+      success: true,
     });
   } catch (error) {
     console.error("Error fetching applicants:", error);
-    res.status(500).json({
+    return res.status(500).json({
       message: "Internal server error",
       success: false,
     });
   }
 };
 
-//4.update application status
 export const updateStatus = async (req, res) => {
   try {
-    const applicationId = req.params.applicationId;
-    const { status } = req.body;
-  if(!status){
+    const applicationId = req.params.id || req.params.applicationId;
+    const { status } = req.body || {};
+
+    if (!applicationId || !mongoose.Types.ObjectId.isValid(applicationId)) {
       return res.status(400).json({
-        message: "invalid status",
+        message: "Valid application ID is required",
         success: false,
       });
     }
-    // Find the application by ID and update its status
-    const application = await Application.findById({_id:applicationId});  
-    if(!application){
+
+    const normalizedStatus = status?.toLowerCase();
+    if (
+      !normalizedStatus ||
+      !["pending", "accepted", "rejected"].includes(normalizedStatus)
+    ) {
+      return res.status(400).json({
+        message: "Status must be pending, accepted, or rejected",
+        success: false,
+      });
+    }
+
+    const application = await Application.findById(applicationId);
+    if (!application) {
       return res.status(404).json({
         message: "Application not found",
         success: false,
       });
     }
 
-    // Update the status
-    application.status = status.toLowerCase();
+    application.status = normalizedStatus;
     await application.save();
+
     return res.status(200).json({
       message: "Application status updated successfully",
+      application,
       success: true,
     });
   } catch (error) {
-     console.error(error);
-     res.status(500).json({
-       message: "Internal server error",
-       success: false,
-     });
+    console.error("Error updating application status:", error);
+    return res.status(500).json({
+      message: "Internal server error",
+      success: false,
+    });
   }
 };

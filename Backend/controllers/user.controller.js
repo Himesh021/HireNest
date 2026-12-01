@@ -1,60 +1,94 @@
-
 import User from "../models/user.model.js";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
-import cloudinary from "../utils/cloud.js";
-import getDataUri from "../utils/datauri.js";
-//register controller
+import { uploadFile } from "../utils/uploadFile.js";
+
+const sanitizeUser = (user) => ({
+  _id: user._id,
+  fullname: user.fullname,
+  email: user.email,
+  phoneNumber: user.phoneNumber,
+  role: user.role,
+  profile: user.profile,
+  createdAt: user.createdAt,
+  updatedAt: user.updatedAt,
+});
+
+const cookieOptions = () => ({
+  maxAge: 24 * 60 * 60 * 1000,
+  httpOnly: true,
+  sameSite: "lax",
+  secure: process.env.NODE_ENV === "production",
+});
+
 export const register = async (req, res) => {
   try {
-    const { fullname, email, phoneNumber, password, role, pancard, adharcard } = req.body;
+    const { fullname, email, phoneNumber, password, role, pancard, adharcard } =
+      req.body || {};
 
-    if (!fullname || !email || !phoneNumber || !password || !role || !pancard || !adharcard) {
-      return res.status(400).json({ message: "All fields are required", success: false });
+    if (!fullname || !email || !phoneNumber || !password || !role) {
+      return res.status(400).json({
+        message: "Full name, email, phone number, password, and role are required",
+        success: false,
+      });
     }
 
     if (!["Student", "Recruiter"].includes(role)) {
-      return res.status(400).json({ message: "Invalid role selected", success: false });
+      return res.status(400).json({
+        message: "Invalid role selected",
+        success: false,
+      });
     }
 
+    const normalizedEmail = email.trim().toLowerCase();
+    const normalizedPhone = phoneNumber.trim();
+
     const existingUser = await User.findOne({
-      $or: [{ email }, { phoneNumber }]
+      $or: [{ email: normalizedEmail }, { phoneNumber: normalizedPhone }],
     });
     if (existingUser) {
-      return res.status(400).json({
+      return res.status(409).json({
         message: "User with this email or phone number already exists",
         success: false,
       });
     }
 
-    if (await User.findOne({ adharcard })) {
-      return res.status(400).json({ message: "Aadhaar already exists", success: false });
+    const cleanAdhar = adharcard?.trim();
+    const cleanPan = pancard?.trim();
+
+    if (cleanAdhar && (await User.findOne({ adharcard: cleanAdhar }))) {
+      return res
+        .status(409)
+        .json({ message: "Aadhaar already exists", success: false });
     }
 
-    if (await User.findOne({ pancard })) {
-      return res.status(400).json({ message: "PAN already exists", success: false });
+    if (cleanPan && (await User.findOne({ pancard: cleanPan }))) {
+      return res
+        .status(409)
+        .json({ message: "PAN already exists", success: false });
     }
 
+    const profilePhotoUrl = await uploadFile(req.file);
     const hashedPassword = await bcrypt.hash(password, 10);
 
-    const newUser = new User({
-      fullname,
-      email,
-      phoneNumber,
-      pancard,
-      adharcard,
+    const newUser = await User.create({
+      fullname: fullname.trim(),
+      email: normalizedEmail,
+      phoneNumber: normalizedPhone,
+      ...(cleanPan ? { pancard: cleanPan } : {}),
+      ...(cleanAdhar ? { adharcard: cleanAdhar } : {}),
       password: hashedPassword,
       role,
+      profile: {
+        profilePhoto: profilePhotoUrl || "",
+      },
     });
 
-    await newUser.save();
-
-    res.status(201).json({
+    return res.status(201).json({
       message: "Account created successfully",
       success: true,
-      user: newUser,
+      user: sanitizeUser(newUser),
     });
-
   } catch (error) {
     console.error("Error during register:", error);
 
@@ -73,172 +107,143 @@ export const register = async (req, res) => {
   }
 };
 
-//login controller
 export const login = async (req, res) => {
   try {
-    const { email, password, role } = req.body;  
-    console.log(email, password, role);
-     
-    if(!email || !password || !role){
+    const { email, password, role } = req.body || {};
+
+    if (!email || !password) {
       return res.status(400).json({
-         message: "All fields are required",
+        message: "Email and password are required",
         success: false,
       });
-    } 
-   let user = await User.findOne({ email });
+    }
+
+    const user = await User.findOne({ email: email.trim().toLowerCase() });
     if (!user) {
-      return res.status(404).json({
+      return res.status(401).json({
         message: "Invalid email or password",
         success: false,
       });
     }
+
     const isPasswordValid = await bcrypt.compare(password, user.password);
     if (!isPasswordValid) {
-      return res.status(404).json({
+      return res.status(401).json({
         message: "Invalid email or password",
         success: false,
       });
     }
-    // Check for role match
-    if (user.role !== role) {
+
+    if (role && user.role !== role) {
       return res.status(403).json({
         message: `User does not have the ${role} role`,
         success: false,
       });
     }
-    // Generate JWT token
-    const tokenData={
-      userId: user._id,
-      role: user.role,
-    }
-    const token = await jwt.sign(
-      tokenData,
+
+    const token = jwt.sign(
+      { userId: user._id, role: user.role },
       process.env.JWT_SECRET,
       { expiresIn: "1d" }
     );
 
-    user={
-      _id: user._id,
-      fullname: user.fullname,
-      email: user.email,
-      phoneNumber: user.phoneNumber,
-      role: user.role,
-      profile: user.profile,
-    };
-    //for security purpose httpOnly is set to true
-    res.status(200).cookie("token", token, {
-      maxAge: 1 * 24 * 60 * 60 * 1000,
-      httpOnly: true,
-      sameSite: "Strict",
-    })
-    .json({
-      message: `Welcome back ${user.fullname}`,
-       user,
-      success: true,
-     
-    });
+    const safeUser = sanitizeUser(user);
 
+    return res
+      .status(200)
+      .cookie("token", token, cookieOptions())
+      .json({
+        message: `Welcome back ${safeUser.fullname}`,
+        user: safeUser,
+        token,
+        success: true,
+      });
   } catch (error) {
     console.error("Error during user login:", error);
-    res.status(500).json({ 
+    return res.status(500).json({
       message: "Internal server error",
       success: false,
     });
   }
-}
-//logout controller
+};
+
 export const logout = async (req, res) => {
   try {
-    res.status(200).cookie("token", "", {
-      maxAge: 0,
-    }).json({
-      message: "Logged out successfully",
-      success: true,
-    });
+    return res
+      .status(200)
+      .cookie("token", "", {
+        httpOnly: true,
+        sameSite: "lax",
+        secure: process.env.NODE_ENV === "production",
+        maxAge: 0,
+      })
+      .json({
+        message: "Logged out successfully",
+        success: true,
+      });
   } catch (error) {
     console.error("Error during user logout:", error);
-    res.status(500).json({
+    return res.status(500).json({
       message: "Internal server error",
       success: false,
     });
   }
-} ;
+};
 
-//Update user profile controller
 export const updateProfile = async (req, res) => {
   try {
-    const { fullname,email,phoneNumber,bio, skills} = req.body; 
-    const file= req.file; // Access the uploaded file
-    // if(!fullname || !email || !phoneNumber|| !bio || !skills){
-    //   return res.status(400).json({
-    //     message: "All fields are required",
-    //     success: false,
-    //   });
-    // }
-   
-    //cloudinary upload
-    let cloudinaryResponse;
-    if(file){
-      try {
-        const fileUri = getDataUri(file);
-        cloudinaryResponse=await cloudinary.uploader.upload(fileUri.content);
-      } catch (cloudinaryError) {
-        console.log("Cloudinary upload failed:", cloudinaryError.message);
-        // Continue without file upload if Cloudinary fails
-      }
-    }
-    let skillsArray = [];
-    if(skills){
-      skillsArray = skills.split(',');//declaring skillsArray
-    }
-    
-    const userId = req.id;//middleware authentication se req.id me user id set krta h
+    const { fullname, email, phoneNumber, bio, skills } = req.body || {};
+    const file = req.file;
 
-    let  user = await User.findById (userId);
+    const user = await User.findById(req.id);
     if (!user) {
       return res.status(404).json({
         message: "User not found",
         success: false,
       });
     }
-    // Initialize profile if it doesn't exist
+
     if (!user.profile) {
       user.profile = {};
     }
-    // Update database profile
-    if(fullname){
-      user.fullname = fullname;
-    }
-    if(email){
-      user.email = email;
-    }
-    if(phoneNumber){
-      user.phoneNumber = phoneNumber;
-    }
-    
-    if(bio){
-      user.profile.bio = bio;
-    }
-    if(skills){
-      user.profile.skills = skillsArray;
+
+    if (fullname) user.fullname = fullname.trim();
+    if (email) user.email = email.trim().toLowerCase();
+    if (phoneNumber) user.phoneNumber = phoneNumber.trim();
+    if (bio !== undefined) user.profile.bio = bio;
+
+    if (skills !== undefined) {
+      user.profile.skills = skills
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean);
     }
 
-    //resume
-    if(cloudinaryResponse){
-      user.profile.resume = cloudinaryResponse.secure_url;
-      user.profile.resumeOriginalname=file.originalname;
+    if (file) {
+      const uploadedUrl = await uploadFile(file);
+      if (uploadedUrl) {
+        user.profile.resume = uploadedUrl;
+        user.profile.resumeOriginalname = file.originalname;
+      }
     }
-    
+
     await user.save();
-    
+
     return res.status(200).json({
       message: "Profile updated successfully",
       success: true,
-      user,
+      user: sanitizeUser(user),
     });
   } catch (error) {
     console.error("Error during profile update:", error);
-    res.status(500).json({
+    if (error?.code === 11000) {
+      const duplicateField = Object.keys(error.keyPattern || {})[0] || "field";
+      return res.status(409).json({
+        message: `${duplicateField} already exists`,
+        success: false,
+      });
+    }
+    return res.status(500).json({
       message: "Internal server error",
       success: false,
     });
