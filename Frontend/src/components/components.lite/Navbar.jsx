@@ -1,8 +1,13 @@
-import React, { useState } from "react";
-import { Link, NavLink, useNavigate } from "react-router-dom";
-import { Popover, PopoverTrigger, PopoverContent } from "../ui/popover";
+import React from "react";
+import { Link, useNavigate } from "react-router-dom";
+import {
+  Popover,
+  PopoverTrigger,
+  PopoverContent,
+} from "@radix-ui/react-popover";
 import { Avatar, AvatarFallback, AvatarImage } from "../ui/avatar";
-import { Briefcase, LogOut, Menu, User2, X } from "lucide-react";
+import { Button } from "../ui/button";
+import { LogOut, User2 } from "lucide-react";
 import { useSelector, useDispatch } from "react-redux";
 import { setUser } from "../../redux/authSlice";
 import { toast } from "sonner";
@@ -13,232 +18,182 @@ const Navbar = () => {
   const { user } = useSelector((store) => store.auth);
   const dispatch = useDispatch();
   const navigate = useNavigate();
-  const [mobileOpen, setMobileOpen] = useState(false);
 
   const logoutHandler = async () => {
     try {
-      const response = await axios.post(
-        `${USER_API_ENDPOINT}/logout`,
-        {},
-        { withCredentials: true }
-      );
+      const response = await axios.post(`${USER_API_ENDPOINT}/logout`, {
+        withCredentials: true,
+      });
 
       if (response.data.success) {
         dispatch(setUser(null));
-        setMobileOpen(false);
         navigate("/");
-        toast.success("Logged out successfully");
+        toast.success("Logout out successfully");
       } else {
         toast.error("Failed to log out");
       }
     } catch (error) {
       console.log(error);
-      toast.error(error?.response?.data?.message || "Failed to log out");
+      toast.error(error.response.data.message);
     }
   };
 
-  const navLinks =
-    user && user.role === "Recruiter"
-      ? [
-          { to: "/admin/companies", label: "Companies" },
-          { to: "/admin/jobs", label: "Jobs" },
-          { to: "/admin/jobs/create", label: "Post a Job" },
-        ]
-      : [
-          { to: "/", label: "Home" },
-          { to: "/jobs", label: "Jobs" },
-          { to: "/browse", label: "Browse" },
-        ];
-
-  const initials =
-    user?.fullname
-      ?.split(" ")
-      .filter(Boolean)
-      .map((n) => n[0])
-      .join("")
-      .slice(0, 2)
-      .toUpperCase() || "HN";
-
   return (
-    <header className="w-full fixed top-0 left-0 z-50 border-b border-slate-200/80 bg-white/85 backdrop-blur-md">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+    <nav className="w-full bg-white fixed top-0 left-0 z-50">
+      <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
         {/* Logo */}
-        <Link
-          to="/"
-          className="flex items-center gap-2 text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900"
-        >
-          <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#00A264] text-white shadow-sm shadow-emerald-600/20">
-            <Briefcase className="h-4 w-4" />
-          </span>
-          <span>
-            Hire<span className="text-[#00A264]">Nest</span>
-          </span>
+        <Link to="/" className="text-2xl font-bold tracking-tight">
+          Hire<span className="text-[#00A264]">NEST</span>
         </Link>
 
-        {/* Desktop Nav Links */}
-        <nav className="hidden md:flex items-center gap-1">
-          {navLinks.map((item) => (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              end={item.to === "/"}
-              className={({ isActive }) =>
-                `px-3.5 py-2 rounded-lg text-sm font-medium transition-colors ${
-                  isActive
-                    ? "bg-emerald-50 text-[#00A264] font-semibold"
-                    : "text-slate-600 hover:text-slate-900 hover:bg-slate-100/80"
-                }`
-              }
-            >
-              {item.label}
-            </NavLink>
-          ))}
-        </nav>
-
-        {/* Right Actions */}
-        <div className="flex items-center gap-3">
-          {!user ? (
-            <div className="hidden sm:flex items-center gap-2.5">
-              <Link
-                to="/login"
-                className="px-4 py-2 text-sm font-medium text-slate-700 hover:text-slate-900 rounded-lg hover:bg-slate-100 transition-colors"
-              >
-                Login
-              </Link>
-              <Link
-                to="/signup"
-                className="px-4 py-2 text-sm font-semibold text-white bg-[#00A264] rounded-lg hover:bg-[#008b55] shadow-sm shadow-emerald-600/20 transition-all"
-              >
-                Sign up
-              </Link>
-            </div>
+        {/* Nav Links */}
+        <ul className="flex items-center gap-8 text-black-600 font-medium">
+          {user && user.role === "Recruiter" ? (
+            <>
+              <li className="hover:text-[#228B22] transition">
+                <Link to={"/admin/companies"}>Companies</Link>
+              </li>
+              <li className="hover:text-[#228B22] transition">
+                <Link to={"/admin/jobs"}>Jobs</Link>
+              </li>
+            </>
           ) : (
-            <Popover>
-              <PopoverTrigger asChild>
-                <button
-                  type="button"
-                  className="flex items-center gap-2.5 rounded-full p-0.5 pr-2.5 border border-slate-200 bg-white hover:border-emerald-300 hover:shadow-sm transition-all cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#00A264]/30"
-                >
-                  <Avatar className="h-8 w-8">
-                    <AvatarImage
-                      src={user?.profile?.profilePhoto}
-                      alt={user?.fullname || "User"}
-                    />
-                    <AvatarFallback className="bg-emerald-100 text-[#00A264] text-xs font-bold">
-                      {initials}
-                    </AvatarFallback>
-                  </Avatar>
-                  <span className="hidden sm:inline text-sm font-medium text-slate-700 max-w-[120px] truncate">
-                    {user?.fullname}
-                  </span>
-                </button>
-              </PopoverTrigger>
-              <PopoverContent
-                align="end"
-                sideOffset={8}
-                className="w-64 p-0 rounded-xl border border-slate-200 bg-white shadow-xl overflow-hidden"
+            <>
+              <li className="hover:text-[#228B22] transition">
+                <Link to="/">Home</Link>
+              </li>
+              <li className="hover:text-[#228B22] transition">
+                <Link to="/">Community</Link>
+              </li>
+
+              <li className="hover:text-[#228B22] transition">
+                <Link to="/browse">Browse</Link>
+              </li>
+              <li className="hover:text-[#228B22] transition">
+                <Link to="/jobs">Jobs</Link>
+              </li>
+              <li className="hover:text-[#228B22] transition">
+                <Link to="/">Companies</Link>
+              </li>
+            </>
+          )}
+        </ul>
+        {!user ? (
+          <div className="flex items-center gap-4">
+            <Link
+              to="/login"
+              className="px-5 py-3 text-sm font-medium text-black-900 hover:text-[#00A264] transition"
+            >
+              {""}
+              Login
+            </Link>
+            <Link
+              to="/signup"
+              className="px-5 py-2 text-sm font-medium text-white bg-[#000000] rounded-md hover:bg-[#00A264] transition"
+            >
+              {""}
+              Sign up
+            </Link>
+          </div>
+        ) : (
+          <Popover>
+            <PopoverTrigger asChild>
+              <Avatar className="cursor-pointer">
+                <AvatarImage src={user?.profile?.profilePhoto} alt="profile" />
+                <AvatarFallback>
+                  {user?.fullname
+                    ?.split(" ")
+                    .map((n) => n[0])
+                    .join("")
+                    .toUpperCase()}
+                </AvatarFallback>
+              </Avatar>
+            </PopoverTrigger>
+            <PopoverContent className="w-80">
+              <div
+                className="absolute right-4 top-14 w-64 rounded-xl 
+                    bg-black/95 text-gray-100
+                    border border-white/10 
+                    shadow-2xl backdrop-blur-md overflow-hidden"
               >
-                <div className="flex items-center gap-3 p-4 bg-slate-50/80 border-b border-slate-100">
-                  <Avatar className="h-10 w-10 ring-2 ring-white shadow-sm">
+                {/* User Info */}
+                <div className="flex items-center gap-4 p-4 border-b border-white/10">
+                  <Avatar className="h-10 w-10 cursor-pointer ring-1 ring-white/20">
                     <AvatarImage
                       src={user?.profile?.profilePhoto}
-                      alt={user?.fullname || "User"}
+                      alt="Himesh Verma"
                     />
-                    <AvatarFallback className="bg-emerald-100 text-[#00A264] font-bold text-sm">
-                      {initials}
+                    <AvatarFallback className="bg-white/10 text-white">
+                      {user?.fullname
+                        ?.split(" ")
+                        .map((n) => n[0])
+                        .join("")
+                        .toUpperCase()}
                     </AvatarFallback>
                   </Avatar>
-                  <div className="min-w-0">
-                    <h3 className="font-semibold text-sm text-slate-900 truncate">
+
+                  <div className="leading-tight">
+                    <h3 className="font-semibold text-sm tracking-wide">
                       {user?.fullname}
                     </h3>
-                    <p className="text-xs text-slate-500 truncate">
+                    <p className="text-xs text-white/60 truncate">
                       {user?.email}
                     </p>
-                    <span className="inline-block mt-1 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide rounded-full bg-emerald-100 text-[#00A264]">
-                      {user?.role}
-                    </span>
                   </div>
                 </div>
 
-                <div className="p-1.5 flex flex-col text-sm">
-                  {user.role === "Student" && (
+                {/* Actions */}
+                <div className="flex flex-col py-2 text-sm">
+                  {/* Profile */}
+                  {user && user.role === "Student" && (
                     <Link
                       to="/profile"
-                      className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-slate-700 hover:text-slate-900 hover:bg-slate-100 transition-colors"
+                      className="flex items-center gap-3 px-4 py-2 cursor-pointer
+                     text-white/80 hover:text-white
+                     hover:bg-white/10 transition"
                     >
-                      <User2 className="h-4 w-4 text-slate-500" />
-                      <span>View Profile</span>
+                      <User2 size={18} />
+                      <span>Profile</span>
                     </Link>
                   )}
 
-                  <button
-                    type="button"
+                  {/* Divider */}
+                  <div className="my-1 h-px bg-white/10" />
+
+                  {/* Logout */}
+                  <div
+                    className="flex items-center gap-3 px-4 py-2 cursor-pointer
+                     text-white/70 hover:text-red-400
+                     hover:bg-red-500/10 transition"
                     onClick={logoutHandler}
-                    className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-rose-600 hover:bg-rose-50 transition-colors text-left cursor-pointer"
                   >
-                    <LogOut className="h-4 w-4" />
+                    <LogOut size={18} />
                     <span>Logout</span>
-                  </button>
+                  </div>
                 </div>
-              </PopoverContent>
-            </Popover>
-          )}
+              </div>
+            </PopoverContent>
+          </Popover>
+        )}
 
-          {/* Mobile Menu Button */}
-          <button
-            type="button"
-            onClick={() => setMobileOpen((prev) => !prev)}
-            className="md:hidden p-2 rounded-lg text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-colors"
-            aria-label="Toggle navigation menu"
+        {/* Auth Buttons */}
+        {/* <div className="flex items-center gap-4">
+          <Link
+            to="/login"
+            className="px-4 py-2 text-sm font-medium text-black-700 hover:text-[#228B22] transition"
           >
-            {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-          </button>
-        </div>
+            Login
+          </Link
+
+          <Link
+            to="/signup"
+            className="px-5 py-2 text-sm font-medium text-white bg-[#000000] rounded-md hover:bg-green-700 transition"
+          >
+            Sign Up
+          </Link>
+        </div> */}
       </div>
-
-      {/* Mobile Drawer */}
-      {mobileOpen && (
-        <div className="md:hidden border-t border-slate-200 bg-white px-4 py-3 space-y-1 shadow-lg">
-          {navLinks.map((item) => (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              end={item.to === "/"}
-              onClick={() => setMobileOpen(false)}
-              className={({ isActive }) =>
-                `block px-3 py-2 rounded-lg text-sm font-medium ${
-                  isActive
-                    ? "bg-emerald-50 text-[#00A264] font-semibold"
-                    : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
-                }`
-              }
-            >
-              {item.label}
-            </NavLink>
-          ))}
-
-          {!user && (
-            <div className="pt-2 mt-2 border-t border-slate-100 flex gap-2">
-              <Link
-                to="/login"
-                onClick={() => setMobileOpen(false)}
-                className="flex-1 text-center px-4 py-2 text-sm font-medium text-slate-700 border border-slate-200 rounded-lg hover:bg-slate-50"
-              >
-                Login
-              </Link>
-              <Link
-                to="/signup"
-                onClick={() => setMobileOpen(false)}
-                className="flex-1 text-center px-4 py-2 text-sm font-semibold text-white bg-[#00A264] rounded-lg hover:bg-[#008b55]"
-              >
-                Sign up
-              </Link>
-            </div>
-          )}
-        </div>
-      )}
-    </header>
+    </nav>
   );
 };
 

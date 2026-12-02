@@ -2,12 +2,12 @@ import React, { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Label } from "../ui/label";
 import { Input } from "../ui/input";
+import { RadioGroup } from "../ui/radio-group";
 import { toast } from "sonner";
 import axios from "axios";
 import { AUTH_API_ENDPOINT } from "@/utils/data.js";
 import { useDispatch, useSelector } from "react-redux";
 import { setLoading, setUser, setToken } from "@/redux/authSlice.js";
-import { Briefcase, Eye, EyeOff, GraduationCap, Loader2 } from "lucide-react";
 
 const Login = () => {
   const [input, setInput] = useState({
@@ -15,7 +15,6 @@ const Login = () => {
     password: "",
     role: "",
   });
-  const [showPassword, setShowPassword] = useState(false);
 
   const navigate = useNavigate();
   const dispatch = useDispatch();
@@ -57,136 +56,94 @@ const Login = () => {
 
   useEffect(() => {
     if (user) navigate("/");
-  }, [user, navigate]);
+  }, [user]);
 
   return (
-    <div className="min-h-[calc(100vh-4rem)] flex items-center justify-center bg-gradient-to-br from-emerald-50/70 via-slate-50 to-white px-4 py-10">
+    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-black via-gray-900 to-black px-4">
       <form
         onSubmit={submitHandler}
-        className="w-full max-w-md bg-white border border-slate-200 rounded-3xl shadow-xl shadow-slate-900/5 p-7 sm:p-9"
+        className="w-full max-w-md backdrop-blur-xl bg-white/5 border border-white/10 rounded-3xl shadow-2xl p-8"
       >
         {/* Heading */}
-        <div className="text-center mb-7">
-          <div className="mx-auto h-11 w-11 rounded-xl bg-emerald-50 text-[#00A264] flex items-center justify-center mb-3 border border-emerald-100">
-            <Briefcase className="h-5 w-5" />
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900">
-            Welcome Back
-          </h1>
-          <p className="text-slate-500 text-sm mt-1">
-            Sign in to continue to HireNest
-          </p>
+        <div className="text-center mb-8">
+          <h1 className="text-3xl font-bold text-white">Welcome Back</h1>
+          <p className="text-gray-400 text-sm mt-1">Sign in to your account</p>
         </div>
 
         {/* Email */}
-        <div className="mb-4">
-          <Label htmlFor="login-email" className="text-slate-700 font-semibold">
-            Email Address
-          </Label>
+        <div className="mb-5">
+          <Label className="text-gray-300">Email</Label>
           <Input
-            id="login-email"
-            type="email"
             name="email"
             value={input.email}
             onChange={changeEventHandler}
-            placeholder="you@example.com"
-            className="mt-1.5 h-11 rounded-xl bg-slate-50/70 border-slate-200 text-slate-900 placeholder:text-slate-400 focus-visible:ring-[#00A264] focus-visible:bg-white"
-            required
+            placeholder="johndoe@gmail.com"
+            className="mt-2 bg-white/10 border-none text-white placeholder-gray-400 focus-visible:ring-2 focus-visible:ring-[#00A264]"
           />
         </div>
 
         {/* Password */}
         <div className="mb-5">
-          <Label
-            htmlFor="login-password"
-            className="text-slate-700 font-semibold"
-          >
-            Password
-          </Label>
-          <div className="relative mt-1.5">
-            <Input
-              id="login-password"
-              type={showPassword ? "text" : "password"}
-              name="password"
-              value={input.password}
-              onChange={changeEventHandler}
-              placeholder="••••••••"
-              className="h-11 pr-10 rounded-xl bg-slate-50/70 border-slate-200 text-slate-900 placeholder:text-slate-400 focus-visible:ring-[#00A264] focus-visible:bg-white"
-              required
-            />
-            <button
-              type="button"
-              onClick={() => setShowPassword((prev) => !prev)}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
-              aria-label={showPassword ? "Hide password" : "Show password"}
-            >
-              {showPassword ? (
-                <EyeOff className="h-4 w-4" />
-              ) : (
-                <Eye className="h-4 w-4" />
-              )}
-            </button>
-          </div>
+          <Label className="text-gray-300">Password</Label>
+          <Input
+            type="password"
+            name="password"
+            value={input.password}
+            onChange={changeEventHandler}
+            placeholder="********"
+            className="mt-2 bg-white/10 border-none text-white placeholder-gray-400 focus-visible:ring-2 focus-visible:ring-[#00A264]"
+          />
         </div>
 
         {/* Role */}
         <div className="mb-6">
-          <Label className="text-slate-700 font-semibold">Select Role</Label>
-          <div className="grid grid-cols-2 gap-3 mt-2">
-            {[
-              { value: "Student", label: "Candidate", icon: GraduationCap },
-              { value: "Recruiter", label: "Recruiter", icon: Briefcase },
-            ].map(({ value, label, icon: Icon }) => {
-              const selected = input.role === value;
-              return (
-                <label
-                  key={value}
-                  className={`flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl cursor-pointer border text-sm font-semibold transition-all ${
-                    selected
-                      ? "bg-emerald-50 text-[#008753] border-[#00A264] ring-2 ring-[#00A264]/15"
-                      : "border-slate-200 text-slate-600 hover:border-slate-300 hover:bg-slate-50"
-                  }`}
-                >
-                  <input
-                    type="radio"
-                    value={value}
-                    name="role"
-                    checked={selected}
-                    onChange={changeEventHandler}
-                    className="sr-only"
-                  />
-                  <Icon className="h-4 w-4" />
-                  <span>{label}</span>
-                </label>
-              );
-            })}
-          </div>
+          <Label className="text-gray-300">Select Role</Label>
+
+          <RadioGroup className="flex gap-6 mt-3">
+            {["Student", "Recruiter"].map((role) => (
+              <label
+                key={role}
+                className={`px-5 py-2 rounded-full cursor-pointer border text-sm transition
+                ${
+                  input.role === role
+                    ? "bg-[#00A264] text-white border-[#00A264]"
+                    : "border-gray-600 text-gray-300 hover:border-[#00A264]"
+                }`}
+              >
+                <input
+                  type="radio"
+                  value={role}
+                  name="role"
+                  checked={input.role === role}
+                  onChange={changeEventHandler}
+                  className="hidden"
+                />
+                {role}
+              </label>
+            ))}
+          </RadioGroup>
         </div>
 
-        {/* Submit */}
-        <button
-          type="submit"
-          disabled={loading}
-          className="w-full h-11 rounded-xl font-semibold text-white bg-[#00A264] hover:bg-[#008b55] transition shadow-md shadow-emerald-600/20 flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer"
-        >
-          {loading ? (
-            <>
-              <Loader2 className="h-4 w-4 animate-spin" />
-              Signing in...
-            </>
-          ) : (
-            "Login →"
-          )}
-        </button>
+        {/* Button */}
+        {loading ? (
+          <div className="flex justify-center py-3">
+            <div className="h-6 w-6 animate-spin rounded-full border-2 border-[#00A264] border-t-transparent" />
+          </div>
+        ) : (
+          <button
+            type="submit"
+            className="w-full py-3 rounded-xl font-semibold text-white
+            bg-[#00A264] hover:bg-[#009056] transition shadow-lg shadow-[#00A264]/30"
+          >
+            Login →
+          </button>
+        )}
 
         {/* Signup */}
-        <p className="text-center text-slate-500 text-sm mt-6">
-          Don&apos;t have an account?{" "}
-          <Link
-            to="/signup"
-            className="text-[#00A264] font-semibold hover:underline"
-          >
-            Create an account
+        <p className="text-center text-gray-400 text-sm mt-6">
+          Don't have an account?{" "}
+          <Link to="/signup" className="text-[#00A264] hover:underline">
+            Sign up
           </Link>
         </p>
       </form>
@@ -195,3 +152,163 @@ const Login = () => {
 };
 
 export default Login;
+
+// // /
+//       import React, { useState, useEffect } from "react";
+// import { Link, useNavigate } from "react-router-dom";
+// import { Label } from "../ui/label";
+// import { Input } from "../ui/input";
+// import { RadioGroup } from "../ui/radio-group";
+// import { toast } from "sonner";
+// import axios from "axios";
+// import { AUTH_API_ENDPOINT } from "@/utils/data.js";
+// import { useDispatch, useSelector } from "react-redux";
+// import { setLoading, setUser, setToken } from "@/redux/authSlice.js";
+
+// const Login = () => {
+//   const [input, setInput] = useState({
+//     email: "",
+//     password: "",
+//     role: "",
+//   });
+
+//   const navigate = useNavigate();
+//   const dispatch = useDispatch();
+//   const { loading, user } = useSelector((store) => store.auth);
+
+//   const changeEventHandler = (e) => {
+//     setInput({
+//       ...input,
+//       [e.target.name]: e.target.value,
+//     });
+//   };
+
+//   const submitHandler = async (e) => {
+//     e.preventDefault();
+
+//     try {
+//       dispatch(setLoading(true));
+
+//       const res = await axios.post(`${AUTH_API_ENDPOINT}/login`, input, {
+//         headers: { "Content-Type": "application/json" },
+//         withCredentials: true,
+//       });
+
+//       if (res.data.success) {
+//         dispatch(setUser(res.data.user));
+//         dispatch(setToken(res.data.token));
+//         navigate("/");
+//         toast.success(res.data.message);
+//       }
+//     } catch (error) {
+//       const message = error.response
+//         ? error.response.data.message
+//         : "Something went wrong";
+//       toast.error(message);
+//     } finally {
+//       dispatch(setLoading(false));
+//     }
+//   };
+
+//   useEffect(() => {
+//     if (user) navigate("/");
+//   }, [user]);
+
+//   return (
+//     <div
+//       className="min-h-screen flex items-center justify-center
+// bg-gradient-to-br from-white via-[#E6F7F0] to-white px-4"
+//     >
+//       <form
+//         onSubmit={submitHandler}
+//         className="w-full max-w-md backdrop-blur-xl bg-white/5 border border-white/10 rounded-3xl shadow-2xl p-8"
+//       >
+//         {/* Heading */}
+//         <div className="text-center mb-8">
+//           <h1 className="text-3xl font-bold text-black">Welcome Back</h1>
+//           <p className="text-black text-sm mt-1">Sign in to your account</p>
+//         </div>
+
+//         {/* Email */}
+//         <div className="mb-5">
+//           <Label className="text-black-300">Email</Label>
+//           <Input
+//             name="email"
+//             value={input.email}
+//             onChange={changeEventHandler}
+//             placeholder="johndoe@gmail.com"
+//             className="mt-2 bg-white/10 border-none text-white placeholder-gray-400 focus-visible:ring-2 focus-visible:ring-[#00A264]"
+//           />
+//         </div>
+
+//         {/* Password */}
+//         <div className="mb-5">
+//           <Label className="text-black-300">Password</Label>
+//           <Input
+//             type="password"
+//             name="password"
+//             value={input.password}
+//             onChange={changeEventHandler}
+//             placeholder="********"
+//             className="mt-2 bg-white/10 border-none text-white placeholder-gray-400 focus-visible:ring-2 focus-visible:ring-[#00A264]"
+//           />
+//         </div>
+
+//         {/* Role */}
+//         <div className="mb-6">
+//           <Label className="text-black-300">Select Role</Label>
+
+//           <RadioGroup className="flex gap-6 mt-3">
+//             {["Student", "Recruiter"].map((role) => (
+//               <label
+//                 key={role}
+//                 className={`px-5 py-2 rounded-full cursor-pointer border text-sm transition
+//                 ${
+//                   input.role === role
+//                     ? "bg-[#00A264] text-white border-[#00A264]"
+//                     : "border-gray-600 text-black-300 hover:border-[#00A264]"
+//                 }`}
+//               >
+//                 <input
+//                   type="radio"
+//                   value={role}
+//                   name="role"
+//                   checked={input.role === role}
+//                   onChange={changeEventHandler}
+//                   className="hidden"
+//                 />
+//                 {role}
+//               </label>
+//             ))}
+//           </RadioGroup>
+//         </div>
+
+//         {/* Button */}
+//         {loading ? (
+//           <div className="flex justify-center py-3">
+//             <div className="h-6 w-6 animate-spin rounded-full border-2 border-[#00A264] border-t-transparent" />
+//           </div>
+//         ) : (
+//           <button
+//             type="submit"
+//             className="w-full py-3 rounded-xl font-semibold text-white
+//             bg-[#00A264] hover:bg-[#009056] transition shadow-lg shadow-[#00A264]/30"
+//           >
+//             Login →
+//           </button>
+//         )}
+
+//         {/* Signup */}
+//         <p className="text-center text-gray-400 text-sm mt-6">
+//           Don't have an account?{" "}
+//           <Link to="/signup" className="text-[#00A264] hover:underline">
+//             Sign up
+//           </Link>
+//         </p>
+//       </form>
+//     </div>
+//   );
+// };
+
+// export default Login;
+// /

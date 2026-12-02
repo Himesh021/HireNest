@@ -1,39 +1,61 @@
 import { motion } from "framer-motion";
 
-const edgeTags = [
-  { text: "React & TypeScript", pos: "top-16 left-[4%]", delay: 0 },
-  { text: "AI & ML", pos: "top-44 left-[7%]", delay: 1.2 },
-  { text: "Remote First", pos: "bottom-20 left-[5%]", delay: 0.6 },
-  { text: "Full Stack", pos: "top-16 right-[5%]", delay: 0.9 },
-  { text: "Product Design", pos: "top-48 right-[6%]", delay: 1.5 },
-  { text: "Cloud & DevOps", pos: "bottom-20 right-[4%]", delay: 0.3 },
+const tags = [
+  { text: "SaaS", x: -220, y: -140 },
+  { text: "React Developer", x: -320, y: 20 },
+  { text: "iOS Developer", x: 300, y: -120 },
+  { text: "Artificial Intelligence", x: 340, y: 90 },
+  { text: "Cyber Security", x: -140, y: 200 },
+  { text: "Flutter Developer", x: 220, y: 220 },
+
+  // 🔥 New tags
+  { text: "Full Stack Developer", x: -20, y: -220 },
+  { text: "Flutter Devs", x: 120, y: -40 },
+  { text: "Blockchain Developer", x: -260, y: 120 },
+  { text: "Web3", x: 260, y: 20 },
+  { text: "Austin", x: 60, y: 260 },
+  { text: "DevOps Engineer", x: -180, y: -60 },
+  { text: "Data Scientist", x: 180, y: -200 },
+  { text: "UI/UX Designer", x: 0, y: 160 },
+  { text: "Remote Jobs", x: -300, y: -220 },
+  { text: "Entry Level", x: 320, y: 220 },
+  { text: "JavaScript", x: -80, y: 80 },
+  { text: "Python Developer", x: 80, y: -80 },
+  { text: "Cloud Engineer", x: -40, y: -160 },
 ];
 
 const FloatingTags = () => {
   return (
-    <div
-      aria-hidden="true"
-      className="pointer-events-none hidden xl:block absolute inset-0 overflow-hidden"
-    >
-      {edgeTags.map((tag, i) => (
+    <div className="absolute inset-0 -z-10 overflow-hidden">
+      {tags.map((tag, i) => (
         <motion.div
-          key={tag.text}
-          className={`absolute ${tag.pos} px-4 py-1.5 rounded-full bg-white/90 border border-slate-200/80 text-slate-600 shadow-sm text-xs font-semibold backdrop-blur-sm`}
-          initial={{ opacity: 0, y: 12 }}
+          key={i}
+          className="
+            absolute px-5 py-2 
+            bg-white/80 text-green-600 
+            shadow-lg rounded-full 
+            text-sm font-medium 
+            cursor-pointer
+            transition-colors duration-300
+            hover:bg-green-500 hover:text-black
+          "
+          style={{ left: "50%", top: "50%" }}
+          initial={{ x: tag.x, y: tag.y, opacity: 0, scale: 0.9 }}
           animate={{
-            opacity: 0.85,
-            y: [0, i % 2 === 0 ? -10 : 10, 0],
+            x: [tag.x, tag.x + 25, tag.x - 25, tag.x],
+            y: [tag.y, tag.y - 25, tag.y + 25, tag.y],
+            opacity: 1,
+            scale: 1,
           }}
           transition={{
-            opacity: { duration: 0.6, delay: tag.delay * 0.2 },
-            y: {
-              duration: 5 + i * 0.7,
-              repeat: Infinity,
-              ease: "easeInOut",
-            },
+            duration: 8 + i,
+            repeat: Infinity,
+            ease: "easeInOut",
+          }}
+          whileHover={{
+            scale: 1.15,
           }}
         >
-          <span className="inline-block h-1.5 w-1.5 rounded-full bg-[#00A264] mr-2 align-middle" />
           {tag.text}
         </motion.div>
       ))}
