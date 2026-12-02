@@ -14,12 +14,15 @@ const sanitizeUser = (user) => ({
   updatedAt: user.updatedAt,
 });
 
-const cookieOptions = () => ({
-  maxAge: 24 * 60 * 60 * 1000,
-  httpOnly: true,
-  sameSite: "lax",
-  secure: process.env.NODE_ENV === "production",
-});
+const cookieOptions = () => {
+  const isProd = process.env.NODE_ENV === "production";
+  return {
+    maxAge: 24 * 60 * 60 * 1000,
+    httpOnly: true,
+    sameSite: isProd ? "none" : "lax",
+    secure: isProd,
+  };
+};
 
 export const register = async (req, res) => {
   try {
@@ -169,12 +172,13 @@ export const login = async (req, res) => {
 
 export const logout = async (req, res) => {
   try {
+    const isProd = process.env.NODE_ENV === "production";
     return res
       .status(200)
       .cookie("token", "", {
         httpOnly: true,
-        sameSite: "lax",
-        secure: process.env.NODE_ENV === "production",
+        sameSite: isProd ? "none" : "lax",
+        secure: isProd,
         maxAge: 0,
       })
       .json({

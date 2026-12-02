@@ -2,7 +2,9 @@ import cookieParser from "cookie-parser";
 import express from "express";
 import cors from "cors";
 import dotenv from "dotenv";
+import fs from "fs";
 import path, { resolve } from "path";
+import mongoose from "mongoose";
 import connectDB from "./utils/db.js";
 import userRoutes from "./routes/user.routes.js";
 import companyRoutes from "./routes/company.route.js";
@@ -51,7 +53,25 @@ app.use(cookieParser());
 const PORT = process.env.PORT || 5001;
 
 app.get("/api/health", (req, res) => {
-  res.status(200).json({ status: "ok", success: true });
+  const dbConnected = mongoose.connection.readyState === 1;
+  res.status(200).json({
+    status: dbConnected ? "ok" : "degraded",
+    db: dbConnected ? "connected" : "disconnected",
+    success: true,
+  });
+});
+
+// Return a clear 503 for DB-backed routes while MongoDB is disconnected
+app.use("/api", (req, res, next) => {
+  if (req.path === "/health") return next();
+  if (mongoose.connection.readyState !== 1) {
+    return res.status(503).json({
+      message:
+        "Database is currently unavailable. Check MONGO_URI and MongoDB Atlas IP whitelist.",
+      success: false,
+    });
+  }
+  next();
 });
 
 app.use("/api/users", userRoutes);
@@ -71,23 +91,29 @@ app.use((err, req, res, next) => {
   });
 });
 
-if (process.env.NODE_ENV === "production") {
-  const dirpath = resolve();
-  app.use(express.static("../Frontend/dist"));
+const distDir = path.resolve(resolve(), "../Frontend/dist");
+const distIndex = path.join(distDir, "index.html");
+
+if (process.env.NODE_ENV === "production" && fs.existsSync(distIndex)) {
+  app.use(express.static(distDir));
   app.use((req, res, next) => {
     if (req.path.startsWith("/api")) {
       next();
     } else {
-      res.sendFile(path.resolve(dirpath, "../Frontend/dist", "index.html"));
+      res.sendFile(distIndex);
     }
+  });
+} else {
+  app.get("/", (req, res) => {
+    res.status(200).json({
+      message: "HireNest API is running",
+      success: true,
+    });
   });
 }
 
-const startServer = async () => {
-  await connectDB();
-  app.listen(PORT, () => {
-    console.log(`server is running on port ${PORT}`);
-  });
-};
-
-startServer();
+// Bind port immediately so cloud platforms (e.g., Render) detect the open port
+app.listen(PORT, "0.0.0.0", () => {
+  console.log(`server is running on port ${PORT}`);
+  connectDB();
+});
