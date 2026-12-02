@@ -15,25 +15,30 @@ import authRoutes from "./routes/auth.route.js";
 dotenv.config({});
 const app = express();
 
+app.set("trust proxy", 1);
+
 const allowedOrigins = [
-  "https://hirenest-9bnu.onrender.com",
+  "https://hire-nest-kappa.vercel.app",
   "http://localhost:5173",
   "http://127.0.0.1:5173",
   "http://localhost:3000",
-  process.env.CLIENT_URL,
+  "http://127.0.0.1:3000",
+  process.env.CLIENT_URL?.trim().replace(/\/$/, ""),
 ].filter(Boolean);
 
 const corsOptions = {
   origin(origin, callback) {
-    if (
-      !origin ||
-      allowedOrigins.includes(origin) ||
-      /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origin)
-    ) {
-      callback(null, true);
-    } else {
-      callback(new Error("Not allowed by CORS"));
+    if (!origin) {
+      return callback(null, true);
     }
+    const normalizedOrigin = origin.replace(/\/$/, "");
+    if (
+      allowedOrigins.includes(normalizedOrigin) ||
+      /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(normalizedOrigin)
+    ) {
+      return callback(null, true);
+    }
+    return callback(new Error("Not allowed by CORS"));
   },
   credentials: true,
   methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
@@ -43,6 +48,7 @@ const corsOptions = {
     "Content-Length",
     "X-Requested-With",
   ],
+  optionsSuccessStatus: 204,
 };
 
 app.use(cors(corsOptions));
